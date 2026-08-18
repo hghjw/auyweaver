@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>织梦者 · Storyweaver</title>
+<style>
+  :root { --bg:#12101a; --card:#1d1930; --accent:#c9a6ff; --gold:#e8c97a; --text:#e8e4f5; --dim:#8f88ad; --hp:#7ad0a0; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:"Microsoft YaHei", "PingFang SC", sans-serif; min-height:100vh; }
+  .wrap { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:26px; letter-spacing:4px; color:var(--accent); text-shadow:0 0 18px rgba(201,166,255,.4); }
+  .sub { color:var(--dim); font-size:13px; margin:6px 0 18px; }
+  .card { background:var(--card); border:1px solid #2c2650; border-radius:14px; padding:18px; margin-bottom:14px; }
+  .btn { display:inline-block; background:linear-gradient(135deg,#6d4bb3,#9b6de0); color:#fff; border:none; border-radius:10px; padding:10px 18px; font-size:15px; cursor:pointer; margin:6px 6px 0 0; transition:transform .1s; }
+  .btn:hover { transform:translateY(-1px); filter:brightness(1.08); }
+  .btn.ghost { background:transparent; border:1px solid #4a4380; color:var(--accent); }
+  .btn.danger { background:#5c2e3e; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+  .opt { display:block; width:100%; text-align:left; background:#241f3d; border:1px solid #393169; color:var(--text); border-radius:10px; padding:11px 14px; margin:8px 0; cursor:pointer; font-size:15px; }
+  .opt:hover { border-color:var(--accent); background:#2a2449; }
+  .hint { color:var(--dim); font-size:12px; }
+  .statusbar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:13px; }
+  .hpbar { width:140px; height:10px; background:#2b2645; border-radius:6px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  .hpfill { height:100%; background:linear-gradient(90deg,#4fae7d,var(--hp)); transition:width .4s; }
+  .act { color:var(--gold); font-weight:bold; }
+  .story { white-space:pre-wrap; line-height:1.75; font-size:15px; margin:10px 0; }
+  .scene { animation:fade .4s ease; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px);} to{opacity:1;} }
+  .roll { background:#33294f; border-left:3px solid var(--gold); padding:8px 12px; border-radius:8px; margin:8px 0; font-size:14px; color:var(--gold); }
+  .choice-tag { color:var(--dim); font-size:13px; margin:6px 0; }
+  .choice-tag b { color:var(--accent); }
+  .free { display:flex; gap:8px; margin-top:12px; }
+  .free input { flex:1; background:#241f3d; border:1px solid #393169; color:var(--text); border-radius:10px; padding:10px 12px; font-size:15px; outline:none; }
+  .free input:focus { border-color:var(--accent); }
+  .ending-card { text-align:center; padding:30px 20px; }
+  .ending-card .type { font-size:22px; color:var(--gold); margin-bottom:8px; }
+  .recap { color:var(--text); line-height:1.8; font-style:italic; margin:14px 0; }
+  .world-item { border-bottom:1px dashed #33305a; padding:10px 0; }
+  .world-item:last-child { border-bottom:none; }
+  .steps label { display:block; padding:9px 12px; margin:6px 0; background:#241f3d; border:1px solid #393169; border-radius:10px; cursor:pointer; }
+  .steps input { margin-right:8px; accent-color:var(--accent); }
+  .steps label.sel { border-color:var(--accent); background:#2a2449; }
+  .muted { color:var(--dim); font-size:12px; }
+  .footer { text-align:center; color:#575078; font-size:12px; margin-top:24px; }
+  .hidden { display:none !important; }
+  /* —— M2 界面美化 —— */
+  body { background:linear-gradient(160deg,#0f0d1c 0%,#161230 45%,#1a1236 100%); }
+  .card { box-shadow:0 4px 24px rgba(0,0,0,.35); transition:transform .15s, box-shadow .15s; }
+  .card:hover { transform:translateY(-1px); box-shadow:0 6px 30px rgba(0,0,0,.45); }
+  .statusbar { background:#171331; border:1px solid #2c2650; border-radius:10px; padding:8px 12px; }
+  ::-webkit-scrollbar { width:8px; }
+  ::-webkit-scrollbar-thumb { background:#3a3368; border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:#4a4380; }
+  .chapter-divider { text-align:center; color:var(--gold); font-weight:bold; letter-spacing:3px; margin:18px 0 12px; font-size:14px; opacity:.9; text-shadow:0 0 12px rgba(232,201,122,.35); }
+  .chapter-divider::before, .chapter-divider::after { content:''; display:inline-block; width:60px; height:1px; background:linear-gradient(90deg,transparent,var(--gold)); vertical-align:middle; margin:0 10px; }
+  .chapter-divider::after { background:linear-gradient(90deg,var(--gold),transparent); }
+  .note-flash { animation:noteflash 1.2s ease; border-left-color:var(--accent) !important; color:var(--accent); font-weight:bold; text-align:center; }
+  @keyframes noteflash { 0%{opacity:0; transform:scale(.92); filter:blur(4px);} 30%{opacity:1; transform:scale(1.03); filter:blur(0);} 60%{transform:scale(1);} 100%{opacity:1;} }
+  .opt { transition:transform .12s, border-color .12s, background .12s; }
+  .opt:active { transform:scale(.98); }
+  /* 游戏页布局：状态栏固定，正文内部滚动 */
+  #screen-game { display:flex; flex-direction:column; height:calc(100vh - 36px); min-height:420px; }
+  #screen-game .statusbar { flex-shrink:0; position:sticky; top:0; z-index:5; }
+  #story { flex:1; overflow-y:auto; min-height:0; padding-right:8px; scroll-behavior:smooth; }
+  #screen-game .free { flex-shrink:0; }
+  #screen-game .exit-row { flex-shrink:0; }
+  #loading { position:fixed; inset:0; background:rgba(18,16,26,.85); display:none; align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:99; }
+  .spin { width:34px; height:34px; border:3px solid #3a3368; border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="loading"><div class="spin"></div><div>织梦者正在编织剧情……</div></div>
+<div class="wrap">
+
+  <!-- 主菜单 -->
+  <div id="screen-menu" class="card">
+    <h1>🦋 织梦者</h1>
+    <div class="sub">AI 实时编织的选项式冒险 · Storyweaver M1</div>
+    <button class="btn" onclick="startWorld(false)">✨ 开启新冒险</button>
+    <select id="genre-select" style="padding:9px 12px;border-radius:10px;background:#241f3d;color:var(--text);border:1px solid #393169;font-size:14px;margin:6px 6px 0 0"></select>
+    <button class="btn ghost" onclick="startWorld(true)">🎓 新手教程局</button>
+    <button class="btn ghost" onclick="openSettings()">⚙️ AI 设置</button>
+    <button class="btn ghost" onclick="openPlayer()">🎵 本地音乐</button>
+    <div style="margin-top:16px"><b>进行中的冒险</b> <span class="muted" id="gameCount"></span></div>
+    <div id="gameList"></div>
+    <div style="margin-top:16px"><b>世界档案</b> <span class="muted" id="worldCount"></span></div>
+    <div id="worldList"></div>
+    <div style="margin-top:16px"><b>🏆 成就</b> <span class="muted" id="achCount"></span></div>
+    <div id="achList" style="font-size:13px;line-height:1.9"></div>
+    <div class="footer" id="stats"></div>
+  </div>
+
+  <!-- 大纲确认 -->
+  <div id="screen-outline" class="card hidden">
+    <h2 style="color:var(--accent)" id="ol-title"></h2>
+    <div class="muted" id="ol-goal"></div>
+    <div style="margin-top:12px" id="ol-acts"></div>
+    <div style="margin-top:12px" id="ol-endings"></div>
+    <div style="margin-top:12px" id="ol-twists"></div>
+    <div style="margin-top:16px">
+      <button class="btn" onclick="showCreate()">🚀 就用这个大纲开始</button>
+      <button class="btn ghost" onclick="startWorld(false)">🔄 重新生成大纲</button>
+      <button class="btn ghost" onclick="toMenu()">返回</button>
+    </div>
+  </div>
+
+  <!-- 角色创建 -->
+  <div id="screen-create" class="card hidden">
+    <h2 style="color:var(--accent)">骑砍式角色创建</h2>
+    <div class="sub">三阶段人生经历，决定你的属性与初始道具</div>
+    <div class="steps" id="create-steps"></div>
+    <button class="btn" onclick="createGame()">🌟 开始冒险</button>
+    <button class="btn ghost" onclick="toMenu()">返回</button>
+  </div>
+
+  <!-- 游戏页 -->
+  <div id="screen-game" class="card hidden">
+    <div class="statusbar">
+      <b id="g-name"></b>
+      <span>❤️ <span class="hpbar"><span class="hpfill" id="g-hp"></span></span> <span id="g-hp-txt"></span></span>
+      <span>💰 <span id="g-gold"></span></span>
+      <span>🎒 <span id="g-items"></span></span>
+      <span class="act" id="g-act"></span>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="realtime-toggle" checked onchange="S.realtime=this.checked"> 实时偏航</label>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="dice-toggle" checked onchange="S.showDice=this.checked"> 显示骰子</label>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="typewriter-toggle" checked onchange="S.typewriter=this.checked"> 打字机</label>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="sound-toggle" checked onchange="S.sound=this.checked"> 音效</label>
+      <label class="muted" style="font-size:12px"><input type="checkbox" id="time-toggle" checked onchange="S.timePressure=this.checked"> 时间压力</label>
+      <span class="act" id="g-deadline"></span>
+    </div>
+    <div style="margin-top:8px" class="muted" id="g-background"></div>
+    <div id="story"></div>
+    <div id="choices"></div>
+    <div class="free">
+      <input id="free-input" placeholder="自由行动（例如：我蹲下来检查脚印）" onkeydown="if(event.key==='Enter')freeAction()">
+      <button class="btn" onclick="freeAction()">行动</button>
+    </div>
+    <div class="exit-row" style="margin-top:10px"><button class="btn ghost" onclick="toMenu()">保存并退出</button></div>
+  </div>
+
+  <!-- 本地音乐播放器（悬浮右下角） -->
+  <div id="player" class="card hidden" style="position:fixed;bottom:14px;right:14px;width:300px;z-index:50;margin:0">
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="btn" style="padding:6px 12px" onclick="togglePlay()">▶️</button>
+      <button class="btn ghost" style="padding:6px 9px" onclick="playTrack(cur-1)">⏮</button>
+      <button class="btn ghost" style="padding:6px 9px" onclick="playTrack(cur+1)">⏭</button>
+      <div style="flex:1;min-width:0">
+        <div id="p-name" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🎵 未播放</div>
+        <input id="p-vol" type="range" min="0" max="100" value="60" style="width:100%;accent-color:var(--accent)" oninput="setVol(this.value)">
+      </div>
+      <button class="btn ghost" style="padding:6px 9px" onclick="toggleList()">📃</button>
+      <button class="btn ghost" style="padding:6px 9px" onclick="document.getElementById('player').classList.add('hidden')">✕</button>
+    </div>
+    <div id="p-list" style="display:none;max-height:180px;overflow-y:auto;margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <!-- AI 设置 -->
+  <div id="screen-settings" class="card hidden">
+    <h2 style="color:var(--accent)">⚙️ AI 接口设置</h2>
+    <div class="sub">支持 DeepSeek / Ollama 本地 / 任意 OpenAI 兼容接口（保存后立即生效）</div>
+    <div style="margin:10px 0"><b>接口类型</b>
+      <label style="margin-right:12px"><input type="radio" name="provider" value="deepseek" onchange="providerPick()"> DeepSeek 云端</label>
+      <label style="margin-right:12px"><input type="radio" name="provider" value="ollama" onchange="providerPick()"> 🦙 Ollama 本地</label>
+      <label><input type="radio" name="provider" value="custom" onchange="providerPick()"> 自定义</label>
+    </div>
+    <div style="margin:8px 0"><label>接口地址 base_url：<br><input id="cfg-base" style="width:100%;background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:8px 10px;margin-top:4px" placeholder="https://api.deepseek.com"></label></div>
+    <div style="margin:8px 0"><label>API Key（本地 Ollama 可留空）：<br><input id="cfg-key" type="password" style="width:100%;background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:8px 10px;margin-top:4px" placeholder="留空则沿用当前/环境变量"></label></div>
+    <div style="margin:8px 0"><label>模型名：<br><input id="cfg-model" style="width:100%;background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:8px 10px;margin-top:4px" placeholder="deepseek-chat / qwen2.5:7b / llama3.1:8b"></label></div>
+    <details style="margin:8px 0"><summary class="muted" style="cursor:pointer">高级：按任务分别指定模型（大纲/剧情/摘要）</summary>
+      <div style="margin-top:6px">
+        <label>大纲：<input id="cfg-m-outline" style="background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:6px 8px;margin:2px 0;width:100%"></label>
+        <label>剧情：<input id="cfg-m-scene" style="background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:6px 8px;margin:2px 0;width:100%"></label>
+        <label>摘要：<input id="cfg-m-summary" style="background:#241f3d;border:1px solid #393169;color:var(--text);border-radius:8px;padding:6px 8px;margin:2px 0;width:100%"></label>
+      </div>
+    </details>
+    <div style="margin-top:12px">
+      <button class="btn" onclick="testAI()">🔌 测试连接</button>
+      <button class="btn" onclick="saveAI()">💾 保存</button>
+      <button class="btn ghost" onclick="resetAI()">↩️ 恢复 DeepSeek 默认</button>
+      <button class="btn ghost" onclick="toMenu()">返回</button>
+    </div>
+    <div id="ai-test-result" class="muted" style="margin-top:10px;font-size:13px"></div>
+  </div>
+  <div id="screen-end" class="card ending-card hidden">
+    <div class="type" id="end-type"></div>
+    <div class="story" id="end-summary"></div>
+    <div class="recap" id="end-recap"></div>
+    <button class="btn" onclick="copyShareCard()">📤 复制分享卡</button>
+    <button class="btn ghost" onclick="toMenu()">回到主菜单</button>
+  </div>
+
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let S = { world: null, gameId: null, history: [], realtime: true, showDice: true, typewriter: true, sound: true, timePressure: true, lastEnding: null };
+
+// —— 本地音乐播放器 ——
+let trackList = [];
+let cur = -1;
+const audio = new Audio();
+audio.volume = 0.6;
+async function loadMusic() { trackList = await (await fetch('/api/music')).json(); renderList(); }
+function openPlayer() { loadMusic(); document.getElementById('player').classList.remove('hidden'); }
+function renderList() {
+  const el = document.getElementById('p-list');
+  el.innerHTML = trackList.map((t, i) =>
+    `<div style="padding:5px 8px;cursor:pointer;border-radius:6px;${i === cur ? 'background:#2a2449' : ''}" onclick="playTrack(${i})">${i === cur ? '▶ ' : ''}${t.name}</div>`
+  ).join('') || '<div class="muted" style="padding:6px">music/ 文件夹还没有音乐，丢几首 MP3 进去吧</div>';
+}
+function togglePlay() { if (!trackList.length) return; if (audio.paused) audio.play(); else audio.pause(); updateBtn(); }
+function playTrack(i) {
+  if (i < 0 || i >= trackList.length) return;
+  cur = i;
+  audio.src = trackList[i].url;
+  audio.play().catch(() => {});
+  document.getElementById('p-name').textContent = '🎵 ' + trackList[i].name;
+  renderList(); updateBtn();
+  try { localStorage.setItem('sw_music', JSON.stringify({ i, vol: audio.volume })); } catch {}
+}
+function toggleList() { const el = document.getElementById('p-list'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+function setVol(v) { audio.volume = v / 100; try { localStorage.setItem('sw_music_vol', v); } catch {} }
+function updateBtn() { document.querySelector('#player .btn').textContent = audio.paused ? '▶️' : '⏸️'; }
+audio.addEventListener('ended', () => playTrack(cur + 1));
+audio.addEventListener('play', updateBtn);
+audio.addEventListener('pause', updateBtn);
+// 恢复上次播放的曲目与音量（不自动播放，浏览器限制）
+try {
+  const vol = localStorage.getItem('sw_music_vol');
+  if (vol) { audio.volume = Number(vol) / 100; document.getElementById('p-vol').value = vol; }
+  const saved = JSON.parse(localStorage.getItem('sw_music') || 'null');
+  if (saved) {
+    loadMusic().then(() => {
+      if (saved.i < trackList.length) { cur = saved.i; audio.src = trackList[saved.i].url; document.getElementById('p-name').textContent = '🎵 ' + trackList[saved.i].name; }
+    });
+  }
+} catch {}
+
+// 音效：Web Audio 合成（无音频文件，零成本）
+let actx = null;
+function sfx(type) {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+    const cfg = {
+      click: { f: 520, dur: 0.08, vol: 0.1, wave: 'sine' },
+      roll: { f: 880, dur: 0.25, vol: 0.14, wave: 'sine' },
+      chime: { f: 660, dur: 0.6, vol: 0.16, wave: 'sine' },
+      whoosh: { f: 200, dur: 0.45, vol: 0.13, wave: 'sawtooth' },
+      fanfare: { f: 523, dur: 0.9, vol: 0.16, wave: 'sine' },
+    }[type] || { f: 440, dur: 0.1, vol: 0.1, wave: 'sine' };
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.type = cfg.wave;
+    osc.frequency.setValueAtTime(cfg.f, t);
+    if (type === 'chime' || type === 'fanfare') {
+      osc.frequency.setValueAtTime(cfg.f, t);
+      osc.frequency.setValueAtTime(cfg.f * 1.5, t + 0.15);
+      osc.frequency.setValueAtTime(cfg.f * 2, t + 0.3);
+    }
+    if (type === 'whoosh') {
+      osc.frequency.setValueAtTime(cfg.f * 0.5, t);
+      osc.frequency.linearRampToValueAtTime(cfg.f * 2.5, t + cfg.dur);
+    }
+    gain.gain.setValueAtTime(cfg.vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + cfg.dur);
+    osc.start(t); osc.stop(t + cfg.dur + 0.05);
+  } catch { /* 音效失败不影响游戏 */ }
+}
+document.addEventListener('click', (e) => { if (e.target.closest('.btn, .opt')) sfx('click'); });
+
+// 题材选择器（多题材支持）
+async function initGenres() {
+  try {
+    const genres = await (await fetch('/api/genres')).json();
+    $('genre-select').innerHTML = genres.map((g) => `<option value="${g.id}">${g.name}</option>`).join('');
+  } catch { /* 忽略 */ }
+}
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+function loading(on) { $('loading').style.display = on ? 'flex' : 'none'; }
+
+async function toMenu() {
+  ['outline','create','game','end'].forEach(s => $(`screen-${s}`).classList.add('hidden'));
+  $('screen-menu').classList.remove('hidden');
+  await refreshWorlds();
+}
+async function refreshWorlds() {
+  const worlds = await (await fetch('/api/worlds')).json();
+  $('worldCount').textContent = `（${worlds.length}）`;
+  $('worldList').innerHTML = worlds.map(w => {
+    const cont = (w.npcs && w.npcs.length)
+      ? `<div>${w.npcs.map(n => `<button class="btn ghost" style="padding:3px 10px;font-size:12px;margin:3px 3px 0 0" onclick="continueWorld('${w.world_id}','${n.name}')">🔁 以${n.name}延续</button>`).join('')}</div>`
+      : `<div><button class="btn ghost" style="padding:3px 10px;font-size:12px;margin:3px 3px 0 0" onclick="continueWorld('${w.world_id}')">🔁 延续这个世界</button></div>`;
+    const del = `<button class="btn ghost" style="padding:3px 10px;font-size:12px;margin:3px 3px 0 0;color:#d98a8a" onclick="deleteWorld('${w.world_id}')">🗑️ 删除</button>`;
+    return `<div class="world-item">🎭 ${w.hero?.name || '无名'} · ${w.outline?.title || ''} · ${w.ending?.type || ''}${w.recap ? `<div class="muted">${w.recap}</div>` : ''}${cont}${del}</div>`;
+  }).join('') || '<div class="muted">还没有完成的世界，去开一局吧！</div>';
+  const games = await (await fetch('/api/games')).json();
+  $('gameCount').textContent = `（${games.length}）`;
+  $('gameList').innerHTML = games.map(g =>
+    `<div class="world-item" style="cursor:pointer" onclick="resumeGame('${g.game_id}')">▶️ ${g.name} · ${g.title} · 第${g.act_index}章/阶段${g.stage_seq} · 第${g.round}轮 <span class="muted">点击继续</span>` +
+    `<button class="btn ghost" style="padding:2px 8px;font-size:11px;margin-left:6px;color:#d98a8a" onclick="event.stopPropagation();deleteGame('${g.game_id}')">🗑️</button></div>`
+  ).join('') || '<div class="muted">没有进行中的冒险</div>';
+  const stats = await (await fetch('/api/stats')).json();
+  $('stats').textContent = `API 调用 ${stats.api_calls || 0} 次 · token ${stats.tokens || 0}`;
+  // 成就展示
+  const ach = await (await fetch('/api/achievements')).json();
+  const unlocked = ach.unlocked || [];
+  $('achCount').textContent = `（${unlocked.length}/${Object.keys(ach.definitions || {}).length}）`;
+  $('achList').innerHTML = Object.entries(ach.definitions || {}).map(([id, a]) =>
+    unlocked.includes(id)
+      ? `<span title="${a.desc}">${a.icon} ${a.name}</span> · `
+      : `<span title="${a.desc}" style="opacity:.35">🔒 ${a.name}</span> · `
+  ).join('').replace(/ · $/, '');
+}
+
+// 删除世界档案 / 存档（带确认）
+async function deleteWorld(id) {
+  if (!confirm('确定删除这个世界档案吗？删除后无法恢复。')) return;
+  await fetch('/api/world/' + id, { method: 'DELETE' });
+  refreshWorlds();
+}
+async function deleteGame(id) {
+  if (!confirm('确定删除这个存档吗？')) return;
+  await fetch('/api/game/' + id, { method: 'DELETE' });
+  refreshWorlds();
+}
+
+// —— AI 接口设置 ——
+async function openSettings() {
+  try {
+    const c = await (await fetch('/api/ai-config')).json();
+    $('cfg-base').value = c.base_url || '';
+    $('cfg-key').value = '';
+    $('cfg-key').placeholder = c.api_key_set ? '已设置（留空则沿用）' : '留空则沿用当前/环境变量';
+    $('cfg-model').value = c.models?.scene || '';
+    $('cfg-m-outline').value = c.models?.outline || '';
+    $('cfg-m-scene').value = c.models?.scene || '';
+    $('cfg-m-summary').value = c.models?.summary || '';
+    const p = c.base_url?.includes('11434') ? 'ollama' : (c.base_url?.includes('deepseek') ? 'deepseek' : 'custom');
+    document.querySelector(`input[name=provider][value=${p}]`).checked = true;
+  } catch { /* 忽略 */ }
+  hideAll(); $('screen-settings').classList.remove('hidden');
+}
+function providerPick() {
+  const p = document.querySelector('input[name=provider]:checked').value;
+  if (p === 'ollama') { $('cfg-base').value = 'http://localhost:11434/v1'; $('cfg-key').value = ''; }
+  else if (p === 'deepseek') { $('cfg-base').value = 'https://api.deepseek.com'; $('cfg-key').value = ''; }
+}
+async function testAI() {
+  $('ai-test-result').textContent = '⏳ 测试中……';
+  try {
+    const r = await api('/api/ai-test', { base_url: $('cfg-base').value, api_key: $('cfg-key').value, model: $('cfg-model').value });
+    $('ai-test-result').textContent = `✅ 连接成功：模型 ${r.model} · 延迟 ${r.latency_ms}ms · 回复「${r.reply}」`;
+  } catch (e) { $('ai-test-result').textContent = '❌ ' + e.message; }
+}
+async function saveAI() {
+  try {
+    const models = {};
+    const m1 = $('cfg-m-outline').value.trim(), m2 = $('cfg-m-scene').value.trim(), m3 = $('cfg-m-summary').value.trim();
+    if (m1 || m2 || m3) { models.outline = m1; models.scene = m2; models.summary = m3; }
+    const def = $('cfg-model').value.trim();
+    if (def) models.default = def;
+    const r = await api('/api/ai-config', { provider: document.querySelector('input[name=provider]:checked').value, base_url: $('cfg-base').value, api_key: $('cfg-key').value, models });
+    alert(r.message || '已保存');
+  } catch (e) { alert('保存失败：' + e.message); }
+}
+async function resetAI() {
+  try {
+    await api('/api/ai-config', { provider: 'deepseek', base_url: 'https://api.deepseek.com', api_key: '', models: {} });
+    alert('已恢复 DeepSeek 默认');
+    openSettings();
+  } catch (e) { alert('失败：' + e.message); }
+}
+
+// 世界延续：扮演旧世界 NPC（设计 4.12）；npcName 可省略（无 NPC 档案时用通用角色）
+async function continueWorld(worldId, npcName) {
+  loading(true);
+  try {
+    S.world = await api('/api/continue_world', { world_id: worldId, npc_name: npcName || '' });
+    await showCreate();
+  } catch (e) { alert('延续失败：' + e.message); }
+  finally { loading(false); }
+}
+
+// 继续存档：读档并回放历史
+async function resumeGame(gameId) {
+  loading(true);
+  try {
+    const game = await (await fetch('/api/game/' + gameId)).json();
+    if (!game || game.ended) { alert('该存档已结束或不存在'); return; }
+    S.gameId = game.game_id; S.history = [];
+    $('story').innerHTML = '';
+    $('g-background').textContent = game.background ? '【角色背景】' + game.background : '';
+    $('free-input').value = '';
+    const p = game.player;
+    $('g-name').textContent = p.name;
+    $('g-hp').style.width = (p.hp / p.max_hp * 100) + '%';
+    $('g-hp-txt').textContent = `${p.hp}/${p.max_hp}`;
+    $('g-gold').textContent = p.gold;
+    $('g-items').textContent = p.items.join('、') || '无';
+    $('g-act').textContent = `第 ${game.act_index} 章` + (game.stage_seq ? ` · 阶段 ${game.stage_seq}` : '');
+    (game.history || []).forEach(h => {
+      if (h.roll && S.showDice) appendRoll(h.roll);
+      appendScene(h.scene, h.choice);
+    });
+    const last = (game.history || [])[(game.history || []).length - 1];
+    renderChoices((last && last.options || []).map(o => ({ text: o.text, hint: o.hint || '' })));
+    hideAll(); $('screen-game').classList.remove('hidden');
+    scrollStory();
+  } catch (e) { alert('读档失败：' + e.message); }
+  finally { loading(false); }
+}
+
+// 开局
+async function startWorld(tutorial) {
+  loading(true);
+  try {
+    const genre = tutorial ? 'fantasy' : $('genre-select').value;
+    S.world = await api('/api/new_world', { genre, tutorial });
+    if (tutorial) { await showCreate(); return; }
+    showOutline();
+  } catch (e) { alert('生成大纲失败：' + e.message); }
+  finally { loading(false); }
+}
+function showOutline() {
+  const o = S.world.outline;
+  $('ol-title').textContent = o.title;
+  $('ol-goal').textContent = '目标：' + o.goal;
+  $('ol-acts').innerHTML = '<b>章节流程</b><br>' + o.acts.map(a => `📖 第${a.act}章「${a.name}」：${a.objective}`).join('<br>');
+  $('ol-endings').innerHTML = '<b>可能的结局</b><br>' + (o.endings || []).map(e => `🏁 ${e}`).join('<br>');
+  $('ol-twists').innerHTML = (o.plot_twists || []).length
+    ? '<b>反转与伏笔</b><br>' + o.plot_twists.map(t => `🔮 ${t.twist}`).join('<br>')
+    : '<span class="muted">本冒险无预设反转</span>';
+  hideAll(); $('screen-outline').classList.remove('hidden');
+}
+async function showCreate() {
+  const g = S.world?.genre || (await (await fetch('/api/genres')).json())[0];
+  const opts = g.character_options;
+  const sel = {};
+  const render = () => {
+    const labels = { 出身: '🧸 出身', 童年: '🌱 童年', 青年: '⚔️ 青年转折' };
+    $('create-steps').innerHTML = Object.entries(opts).map(([key, list]) => `
+      <div style="margin:10px 0"><b>${labels[key] || key}</b>
+      ${list.map(v => `<label class="${sel[key]===v?'sel':''}"><input type="radio" name="${key}" value="${v}" ${sel[key]===v?'checked':''} onchange="sel.${key}='${v}';render()">${v}</label>`).join('')}
+      </div>`).join('');
+  };
+  window.sel = sel; window.render = render;
+  render();
+  hideAll(); $('screen-create').classList.remove('hidden');
+}
+function createGame() {
+  if (!window.sel || !window.sel['出身'] || !window.sel['童年'] || !window.sel['青年']) { alert('请完成三阶段选择'); return; }
+  startGame(window.sel['出身'], window.sel['童年'], window.sel['青年']);
+}
+async function startGame(origin, childhood, youth) {
+  loading(true);
+  try {
+    const r = await api('/api/new_game', { world: S.world, origin, childhood, youth });
+    S.gameId = r.game_id; S.history = [];
+    // 清空上一局的故事残留，避免新旧剧情叠加
+    $('story').innerHTML = '';
+    $('g-background').textContent = '';
+    $('free-input').value = '';
+    renderGame(r);
+    hideAll(); $('screen-game').classList.remove('hidden');
+  } catch (e) { alert('建角色失败：' + e.message); }
+  finally { loading(false); }
+}
+
+// 游玩
+function renderGame(r) {
+  const p = r.player;
+  $('g-name').textContent = p.name;
+  $('g-hp').style.width = (p.hp / p.max_hp * 100) + '%';
+  $('g-hp-txt').textContent = `${p.hp}/${p.max_hp}`;
+  $('g-gold').textContent = p.gold;
+  $('g-items').textContent = p.items.join('、') || '无';
+  $('g-act').textContent = r.act_index ? `第 ${r.act_index} 章` + (r.stage_seq ? ` · 阶段 ${r.stage_seq}` : '') : '';
+  // 时间压力倒计时
+  const di = r.deadline_info;
+  if (di) {
+    const left = Math.max(0, di.rounds - di.used);
+    $('g-deadline').textContent = di.passed ? `⏳ ${di.text}（已超时！）` : `⏳ ${di.text}（剩 ${left} 轮）`;
+  } else {
+    $('g-deadline').textContent = '';
+  }
+  if (r.contest) appendNote(`⚔️ 与${r.contest.npc}的较量：难度 ${r.contest.dc}，掷出 ${r.contest.roll.roll}（修正 ${r.contest.roll.mod}）→ ${r.contest.roll.total} · ${r.contest.success ? '成功' : '失败'}`);
+  if (r.background && !S.history.length) $('g-background').textContent = '【角色背景】' + r.background;
+  if (r.replan) appendNote('✨ 你的选择改变了你的路途');
+  if (r.api_calls === 0 && r.act_index) appendNote('⚡ 本地推进 · 0 token');
+  if (r.roll && S.showDice) appendRoll(r.roll);
+  S.history.push(r);
+  appendScene(r.scene, r.choice);
+  renderChoices(r.options || []);
+}
+function appendScene(scene, choice) {
+  const div = document.createElement('div');
+  div.className = 'scene';
+  if (choice && choice !== '（开场）') {
+    const tag = document.createElement('div');
+    tag.className = 'choice-tag'; tag.innerHTML = `→ <b>${escapeHtml(choice)}</b>`;
+    div.appendChild(tag);
+  }
+  // 按章节分隔符拆分：分隔符样式化，正文支持打字机
+  const parts = scene.split(/(——\s*第\s*\d+\s*章\s*——)/);
+  const timers = [];
+  let delay = 0;
+  for (const part of parts) {
+    if (!part) continue;
+    const trimmed = part.trim();
+    if (/^——\s*第\s*\d+\s*章\s*——$/.test(trimmed)) {
+      const d = document.createElement('div');
+      d.className = 'chapter-divider';
+      d.textContent = trimmed;
+      div.appendChild(d);
+    } else {
+      const s = document.createElement('div'); s.className = 'story';
+      div.appendChild(s);
+      if (S.typewriter && part.length) {
+        timers.push({ el: s, text: part, delay });
+        delay += part.length * 10;
+      } else {
+        s.textContent = part;
+      }
+    }
+  }
+  $('story').appendChild(div);
+  for (const t of timers) {
+    setTimeout(() => {
+      let i = 0;
+      t.iv = setInterval(() => {
+        i += 1;
+        t.el.textContent = t.text.slice(0, i);
+        scrollStory();
+        if (i >= t.text.length) clearInterval(t.iv);
+      }, 10);
+    }, t.delay);
+  }
+  // 点击场景区可跳过打字机
+  div.addEventListener('click', () => {
+    for (const t of timers) { if (t.iv) clearInterval(t.iv); t.el.textContent = t.text; }
+  }, { once: true });
+  scrollStory();
+}
+function appendRoll(roll) {
+  const div = document.createElement('div');
+  div.className = 'roll';
+  div.textContent = `🎲 掷出 ${roll.roll}（修正 ${roll.mod >= 0 ? '+' : ''}${roll.mod}）→ 合计 ${roll.total} · ${roll.tier}（${roll.label}）`;
+  $('story').appendChild(div);
+}
+function appendNote(text) {
+  const div = document.createElement('div');
+  div.className = 'roll note-flash';
+  div.textContent = text;
+  $('story').appendChild(div);
+  scrollStory();
+}
+// 正文容器滚动到底（状态栏固定，正文内部滚动）
+function scrollStory() {
+  const st = $('story');
+  if (st) st.scrollTop = st.scrollHeight;
+}
+function renderChoices(options) {
+  $('choices').innerHTML = '';
+  options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = o.text + (o.hint ? `（${o.hint}）` : '');
+    b.onclick = () => choose(i);
+    $('choices').appendChild(b);
+  });
+}
+async function choose(i) {
+  loading(true);
+  try {
+    const r = await api('/api/choose', { game_id: S.gameId, option_index: i, realtime_deviation: S.realtime, time_pressure: S.timePressure });
+    handleTurn(r);
+  } catch (e) { alert('出错：' + e.message); }
+  finally { loading(false); }
+}
+async function freeAction() {
+  const t = $('free-input').value.trim();
+  if (!t) return;
+  $('free-input').value = '';
+  loading(true);
+  try {
+    const r = await api('/api/choose', { game_id: S.gameId, free_text: t, realtime_deviation: S.realtime, time_pressure: S.timePressure });
+    handleTurn(r);
+  } catch (e) { alert('出错：' + e.message); }
+  finally { loading(false); }
+}
+function handleTurn(r) {
+  if (r.roll && S.showDice) sfx('roll');
+  if (r.replan) sfx('whoosh');
+  if (r.stage_transition) sfx('chime');
+  if (r.ending || r.death) sfx('fanfare');
+  if (r.ending || r.death) {
+    S.lastEnding = r;
+    renderGame(r);
+    showEnding(r);
+    return;
+  }
+  renderGame(r);
+}
+function showEnding(r) {
+  const e = r.ending;
+  $('end-type').textContent = r.death ? '💀 冒险失败' : (e?.type === 'victory' ? '🏆 胜利！' : e?.type === 'death' ? '💀 倒下' : '🏁 结局');
+  $('end-summary').textContent = r.scene;
+  $('end-recap').textContent = '';
+  // 异步取整局信息，用于分享卡
+  fetch('/api/game/' + r.game_id).then(res => res.json()).then(game => {
+    S.lastEnding = { ...r, game };
+    if (game.recap) $('end-recap').textContent = '『' + game.recap + '』';
+  }).catch(() => {});
+  hideAll(); $('screen-end').classList.remove('hidden');
+  refreshWorlds();
+}
+
+// 冒险分享卡：一键复制（设计 2.5）
+function copyShareCard() {
+  const d = S.lastEnding || {};
+  const r = d;
+  const g = d.game || {};
+  const p = r.player || {};
+  const lines = [
+    '🦋 织梦者 · 冒险总结',
+    '━━━━━━━━━━━━━━',
+    `角色：${p.name || '旅人'}（${g.outline?.title || ''}）`,
+    `结局：${r.death ? '冒险失败' : (r.ending?.type || '')}${r.ending?.summary ? ' · ' + r.ending.summary : ''}`,
+    `旅程：${g.round || '?'} 轮`,
+    g.recap ? `"${g.recap}"` : '',
+    '━━━━━━━━━━━━━━',
+    '[来自 AI 冒险游戏《织梦者》]',
+  ].filter(Boolean).join('\n');
+  (navigator.clipboard?.writeText(lines) || Promise.reject()).then(() => alert('📤 分享卡已复制，去粘贴吧！')).catch(() => { prompt('手动复制：', lines); });
+}
+function hideAll() { ['menu','outline','create','game','end','settings'].forEach(s => $(`screen-${s}`).classList.add('hidden')); }
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+initGenres();
+refreshWorlds();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "storyweaver",
+  "version": "0.1.0",
+  "description": "《织梦者》AI 驱动的选项式冒险游戏（M1 原型）",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
