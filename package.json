@@ -1,7 +1,7 @@
 {
-  "name": "storyweaver",
+  "name": "auyweaver",
   "version": "0.1.0",
-  "description": "《织梦者》AI 驱动的选项式冒险游戏（M1 原型）",
+  "description": "《织梦者》AI 驱动的选项式冒险游戏（M1+M2 完整版）",
   "main": "server.js",
   "type": "module",
   "scripts": {

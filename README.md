@@ -1,57 +1,85 @@
-# 《织梦者》Storyweaver — M1 原型
+# 🦋 织梦者 · auyweaver
 
-> AI 驱动的选项式冒险游戏。设计文档见 `design.md`（v0.5）。
+> AI 驱动的选项式冒险游戏——剧情、选项、反转全部由 AI 实时编织，每次游玩都是独一无二的故事。
 
-## 运行
+《织梦者》（auyweaver）是一个本地运行的中文互动冒险游戏：选题材 → 生成大纲 → 骑砍式创建角色 → 在 AI 编织的剧情中做出选择。走主线零成本秒切，偏航时 AI 实时重规划——「你的选择改变了你的路途」。
+
+## ✨ 特性
+
+- 🎭 **阶段性叙事**：主线预生成、本地推进（零 API 成本）；偏航/自由输入触发实时重规划 + 骰子判定
+- 🎲 **骰子判定**：d20 + 属性修正，档位叙述（大成功/失败），可见性可开关
+- 🌍 **多周目世界延续**：完成的世界可扮演旧 NPC 续写续集，旧主角命运成为新悬念
+- 🎴 **NPC 人设卡 + 伏笔系统**：性格/态度/秘密建档防崩坏；反转前埋设伏笔、反转时回收
+- 📚 **分层记忆**：L1 全量 / L2 最近剧情 / L3 关键事实 + 承诺清单，长局不跑题
+- 🏆 **成就系统 / 结局去重 / 冒险分享卡 / 时间压力 / NPC 对抗判定**
+- 🔊 **Web Audio 合成音效** + 🎵 **本地 MP3 播放器**
+- 🔌 **自定义 AI 接口**：DeepSeek / Ollama 本地 / 任意 OpenAI 兼容服务，一键切换、热更新
+- 🛡️ **程序管状态**：AI 的一切状态修改都经代码校验，拒绝越权改属性/数值
+
+## 🚀 快速开始
+
+需要 **Node.js 18+**。
 
 ```bash
+# 1. 安装依赖
 npm install
+
+# 2. 配置 AI 接口
+cp .env.example .env    # 填上你的 DEEPSEEK_API_KEY
+# 或者：启动后在页面「⚙️ AI 设置」配置 Ollama 本地 / 任意 OpenAI 兼容接口（无需 Key）
+
+# 3. 启动
 npm start
 # 打开 http://localhost:3000
 ```
 
-- 需要 `DEEPSEEK_API_KEY` 环境变量（已写入 `.env`）
-- 默认端口 3000，可改 `STORYWEAVER_PORT`
+> 💡 没有 DeepSeek Key？可以用 **Ollama 本地模型**（完全免费）：安装 Ollama → `ollama pull qwen2.5:7b` → 页面「⚙️ AI 设置」选 Ollama 即可。
 
-## 测试
+## 🎮 玩法
+
+1. 主菜单选题材（奇幻 / 星际 / 悬疑 / 治愈 / 仙侠）或新手教程局
+2. 确认冒险大纲（可重新生成，含反转与伏笔计划）→ 骑砍式三阶段创建角色
+3. 点击选项或自由输入推进剧情：走主线零成本，偏航改变命运
+4. 结局自动生成世界档案 → 可「以 XX 延续」开启续集
+
+## 📚 文档
+
+- 设计文档：`design.md`（v0.6，完整设计哲学与机制）
+- API 接口：`API.md`（完整 HTTP JSON 输入接口，外部程序可驱动游戏）
+- 开发进度：`M2.md`
+
+## 🗂️ 项目结构
+
+```
+server.js          入口 + API 路由
+src/
+  config.js        配置（环境变量 / ai-config.json，支持热更新）
+  storage.js       本地 JSON 存储（原子写入 + .bak 双保险）
+  dice.js          d20 骰子判定（纯函数）
+  state.js         状态校验（「程序管状态」铁律）
+  prompts.js       提示词构建（大纲/阶段/高潮/对抗/延续）
+  ai.js            AI 客户端（重试 + JSON 容错 + 兜底）
+  game.js          游戏服务（阶段性叙事/偏航/人设卡/世界延续/成就）
+genres/            题材包配置 ×5
+public/            前端页面
+scripts/           端到端测试脚本
+test/              单元测试
+music/             本地音乐（MP3 放这里）
+data/              存档目录（自动生成，不入库）
+```
+
+## 🧪 测试
 
 ```bash
-npm test
+npm test                                  # 单元测试（骰子/状态校验）
+node scripts/e2e-stage.mjs                # 阶段性叙事端到端（需服务器运行）
 ```
 
-## API 一览
+## 🤝 致谢
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| POST | /api/new_world | 生成世界（大纲），`{genre?, tutorial?}` |
-| POST | /api/new_game | 建角色 + 开场，`{world, origin, childhood, youth}` |
-| POST | /api/choose | 下一幕，`{game_id, option_index? / free_text?}` |
-| GET | /api/worlds | 世界档案列表 |
-| GET | /api/game/:id | 读档 |
-| DELETE | /api/game/:id | 删档 |
-| GET | /api/stats | 预算统计（API 调用 / token） |
+- 设计：**FENG & AUY** 🦋（人机合作，一起把梦织成现实）
+- 技术栈：Node.js / Express / DeepSeek
 
-## 目录
+## 📜 License
 
-```
-src/config.js    配置（模型路由 / 数值限制）
-src/storage.js   本地 JSON 存储（原子写入 + .bak）
-src/dice.js      d20 骰子判定（纯函数）
-src/state.js     状态校验（「程序管状态」铁律）
-src/prompts.js   提示词构建（大纲/开场/场景/判定/摘要/复盘）
-src/ai.js        DeepSeek 客户端（重试 + JSON 容错 + 兜底）
-src/game.js      游戏服务（开局/游玩/结局/世界档案）
-genres/          题材包配置
-public/          前端页面
-data/            存档目录（自动生成）
-backup/          设计文档备份
-```
-
-## API
-
-完整 HTTP 输入接口文档见 **`API.md`**（含 curl 示例）。
-
-## 预算
-
-- 已记账：`data/meta.json`（api_calls / tokens），`GET /api/stats` 可查
-- M1 开发期模型全部走 `deepseek-chat`，模型路由见 `src/config.js`，可随时局部升级
+[MIT](LICENSE) © FENGtou
